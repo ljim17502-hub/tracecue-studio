@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tracecue-studio"
+version = "0.1.0"
+description = "Local video/audio → a transcript you can cite by the second, with provenance-checked summaries"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "mudwing-chen"}]
+keywords = [
+  "transcription", "subtitle", "whisper", "faster-whisper", "ffmpeg",
+  "summary", "srt", "vtt", "asr", "speech-to-text", "ocr", "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+  "Topic :: Text Processing :: Linguistic",
+]
+# 不锁 av：vsum 自己用 ffmpeg 抽 16k wav、用标准库 wave 读成数组喂给模型，
+# 从不走 faster-whisper 的 decode_audio，所以 av 的版本变化影响不到转写。
+# 老版本这里钉的是 av>=11,<14，害得用户装 vsum 时被降级 av 甚至弄坏别的项目。
+dependencies = ["faster-whisper>=1.0"]
+
+[project.optional-dependencies]
+# 抓链接：selenium 驱动 Safari(macOS) / Chrome(其他平台)
+browser = ["selenium>=4.10"]
+# B站 / YouTube 抓取
+yt = ["yt-dlp>=2024.1"]
+# 抽帧 OCR：用画面上的拼写核对专名（onnxruntime 已由 faster-whisper 带来）
+ocr = ["rapidocr-onnxruntime>=1.3"]
+# 一次装齐可选依赖：pip install ".[all]"
+all = ["selenium>=4.10", "yt-dlp>=2024.1", "rapidocr-onnxruntime>=1.3"]
+
+[project.scripts]
+tracecue = "vsum.cli:main"
+vsum = "vsum.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ljim17502-hub/tracecue-studio"
+Source = "https://github.com/ljim17502-hub/tracecue-studio"
+Issues = "https://github.com/ljim17502-hub/tracecue-studio/issues"
+Changelog = "https://github.com/ljim17502-hub/tracecue-studio/blob/main/CHANGELOG.md"
+Releases = "https://github.com/ljim17502-hub/tracecue-studio/releases"
+
+[tool.setuptools]
+packages = ["vsum"]
+
+[tool.setuptools.package-data]
+vsum = ["data/*.json", "studio_assets/*"]
