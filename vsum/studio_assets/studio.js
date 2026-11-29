@@ -142,7 +142,10 @@
     const tid=++readToken;
     try{
       const data=parseTranscript(await loadJSON(file)); if(tid!==readToken)return;
-      ++correctionsToken; doc=data;terms=[];$("query").value="";showSection("transcript");status("已打开 "+file.name+" · "+doc.segments.length+" 段");
+      const detached=doc!==null&&mediaURL!==null;
+      if(detached)clearMedia();
+      ++correctionsToken; doc=data;terms=[];$("query").value="";showSection("transcript");
+      status("已打开 "+file.name+" · "+doc.segments.length+" 段"+(detached?"。已移除上一个音视频，请重新选择同源文件。":""));
     }catch(err){if(tid===readToken)status("未能打开逐字稿："+err.message,true);}
   };
   $("corrections").onchange=async e=>{
@@ -162,7 +165,10 @@
     clearMedia();mediaURL=URL.createObjectURL(file);player.src=mediaURL;player.hidden=false;
     $("filename").textContent=file.name;status("正在打开本地媒体…");
   };
-  player.onloadedmetadata=()=>{mediaReady=true;status("媒体已载入，可点时间戳回听。");};
+  player.onloadedmetadata=()=>{
+    if(!mediaURL||player.currentSrc!==mediaURL||player.readyState<1)return;
+    mediaReady=true;status("媒体已载入，可点时间戳回听。");
+  };
   player.onerror=()=>{if(mediaURL){mediaReady=false;status("浏览器无法播放这份文件；可改用常见的 MP4、WebM 或 WAV。",true);}};
   player.ontimeupdate=()=>$("clock").textContent=time(player.currentTime);
   $("demo").onclick=()=>{
