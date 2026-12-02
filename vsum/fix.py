@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """按词表修正 transcript.txt 里的错写。
 
-产出（只在 apply 时写盘，原 transcript.txt 永不改动）：
+应用模式产出（原 transcript.txt 永不改动）：
   <同目录>/transcript.fixed.txt   替换后的全文（默认只含 high 改动）
   <修订单>/corrections.json       每处命中：行号、时间戳、原词、替换词、置信度、applied
+
+候选模式只写显式指定的 JSON，不生成 fixed 文件。
 
 置信门槛：high 才进 fixed；medium 默认只报不改，要写必须 apply_medium。
 """
@@ -181,9 +183,17 @@ def main(argv=None):
                     help="把 vsum ocr 的候选并进本次修正（画面上的拼写当权威），无需改词表")
     ap.add_argument("--apply", action="store_true", help="真的写 transcript.fixed.txt（默认只预演）")
     ap.add_argument("--apply-medium", action="store_true", help="medium 命中也写盘")
-    ap.add_argument("--json", default=None, help="corrections.json 输出路径")
+    ap.add_argument("--json", default=None, help="--apply 的 corrections.json 输出路径")
+    ap.add_argument("--candidates-json", metavar="NEW_JSON",
+                    help="为单个 transcript.txt 写入新候选文件（零命中也写，不修改或覆盖其他文件）")
     ap.add_argument("-v", "--verbose", action="store_true", help="逐条打印改动")
     args = ap.parse_args(argv)
+
+    if args.candidates_json is not None:
+        if args.apply or args.apply_medium or args.json is not None:
+            ap.error("--candidates-json 不能和 --apply、--apply-medium 或 --json 同用")
+        if not os.path.isfile(args.path):
+            ap.error("--candidates-json 需要指定单个 transcript.txt 文件")
 
     if not os.path.exists(args.path):
         print("error: 路径不存在：%s" % args.path, file=sys.stderr)
@@ -210,7 +220,8 @@ def main(argv=None):
                       len(confirmed),
                       "、".join("%s→%s" % (r["surface"], r["canonical"]) for r in confirmed[:5])))
     files = []
-    for path in iter_transcripts(args.path):
+    paths = [args.path] if args.candidates_json is not None else iter_transcripts(args.path)
+    for path in paths:
         res = process(path, rules, args.apply, args.apply_medium, ocr_surfaces)
         files.append(res)
         print("%s: %d 处" % (path, len(res["corrections"])))
@@ -225,6 +236,18 @@ def main(argv=None):
     flat = [c for f in files for c in f["corrections"]]
     total, high = len(flat), sum(1 for c in flat if c["confidence"] == "high")
     applied = sum(1 for c in flat if c["applied"])
+    if args.candidates_json is not None:
+        # Keep Studio's single-document schema, but never present a preview hit as applied.
+        candidates = [dict(c, applied=False) for c in flat]
+        payload = json.dumps({"corrections": candidates}, ensure_ascii=False, indent=1) + "\n"
+        try:
+            with open(args.candidates_json, "x", encoding="utf-8") as fh:
+                fh.write(payload)
+        except OSError as exc:
+            print("error: 无法新建候选文件：%s" % exc, file=sys.stderr)
+            return 2
+        print("已生成 %d 条待审候选：%s（未修改逐字稿）" % (total, args.candidates_json))
+        return 0
     print("---")
     print("文件 %d 个，命中 %d 处（high %d / medium %d），将写入 fixed %d 处"
           % (len(files), total, high, total - high, applied))

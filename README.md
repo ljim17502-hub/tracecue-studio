@@ -30,7 +30,7 @@ tracecue studio
 ```
 
 - 在 Studio 选择 `review-out/segments.json`；可再加载对应的音视频。
-- 候选可由 `tracecue fix review-out` 生成。保持预览方式，不需要 `--apply`；只导入单份逐字稿的 `corrections.json`。如果使用 OCR 候选，先按 [上游文档](UPSTREAM.zh.md) 安装 OCR 依赖并执行其离线抽帧流程。
+- 用 `tracecue fix review-out/transcript.txt --candidates-json ./corrections.json` 生成待审候选，再与同一次转写的 `segments.json` 一起导入。请选择尚不存在的输出文件；零命中会生成空候选，不会写入或删除 fixed 文件。普通 `fix` 预演不写文件。如果使用 OCR 候选，先按 [上游文档](UPSTREAM.zh.md) 安装 OCR 依赖并执行其离线抽帧流程。
 - 导出后可用 `tracecue export --segments ./segments.reviewed.json -o ./reviewed` 再生成文本、Markdown 和字幕。
 - `python -m vsum` 与 `vsum` 作为兼容入口保留；老文档中的上游命令仍可使用。
 
