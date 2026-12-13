@@ -292,8 +292,8 @@ def main(argv=None):
                 return _help_for(argv[1])
             print(overview())
             return 0
-        # 子命令只在「确实不是同名文件」时生效：别把 vsum ocr.mp4 里的文件名当命令吃了
-        if argv[0] in SUB and not os.path.exists(argv[0]):
+        # 保留同名输入文件的简写；同名目录不应占用子命令。
+        if argv[0] in SUB and not os.path.isfile(argv[0]):
             name = argv[0]
             try:
                 rc = SUB[name](argv[1:])
