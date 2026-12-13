@@ -23,4 +23,6 @@ tracecue transcribe ./lecture.mp4 -o ./review-out
 tracecue studio
 ```
 
+To generate pending term candidates without applying edits, run `tracecue fix review-out/transcript.txt --candidates-json ./corrections.json` and import it with the matching `segments.json` from the same transcription. Choose a new output path; zero matches write an empty candidate list. The command does not write or remove fixed transcripts. Plain `fix` is a dry run and writes nothing.
+
 The `vsum` command remains a compatible alias; the unrelated PyPI package of that name is not this project. The local page does not send media or transcript data. Optional CLI model downloads, URL fetches or a configured remote LLM summarizer have separate network behavior. See the [upstream command reference](UPSTREAM.en.md), [design notes](docs/STUDIO-DESIGN.md) and [MIT license](LICENSE).
